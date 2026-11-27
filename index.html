@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLONE CHECK — 캠퍼스 패션 클론화 데이터 분석 &amp; A/B 테스트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+  <style>
+    :root {
+      --paper: #F7F5EF;
+      --card: #FFFFFF;
+      --ink: #121212;
+      --ink-soft: #4B4B52;
+      --muted: #78756E;
+      --rule: #DFD9CC;
+      --accent: #C24B2C;
+      --sand: #B08968;
+      --cobalt: #2563EB;
+      --dark-bg: #111113;
+      --dark-card: #1C1C20;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--dark-bg); color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: 'Playfair Display', Georgia, serif; }
+
+    /* Deck Viewport */
+    .deck { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+    .slide {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      padding: 28px 56px 52px;
+      background: var(--paper); color: var(--ink);
+      opacity: 0; pointer-events: none; transform: translateX(30px);
+      transition: opacity 0.45s cubic-bezier(.22,1,.36,1), transform 0.45s cubic-bezier(.22,1,.36,1);
+      overflow-y: auto;
+    }
+    .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); z-index: 2; }
+    .slide.dark { background: var(--dark-bg); color: #F7F5EF; }
+
+    /* Editorial Top Running Header */
+    .slide-top {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; margin-bottom: 22px;
+      flex-shrink: 0;
+    }
+    .slide.dark .slide-top { border-color: rgba(255,255,255,0.22); }
+    .run-left { display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+    .issue-pill {
+      padding: 3px 9px; border: 1px solid currentColor; border-radius: 99px;
+      font-size: 10.5px; letter-spacing: 0.08em;
+    }
+    .run-right { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .slide.dark .run-right { color: #A1A1AA; }
+
+    /* Main Content Area */
+    .slide-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; min-height: 0; }
+    .h-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+    .h-title { font-size: clamp(26px, 3.1vw, 40px); font-weight: 900; line-height: 1.18; letter-spacing: -0.025em; }
+    .h-title em { font-style: normal; color: var(--accent); }
+    .h-sub { font-size: 15px; color: var(--ink-soft); margin-top: 6px; font-weight: 500; }
+    .slide.dark .h-sub { color: #B4B4BC; }
+
+    /* Editorial Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
+    .grid-12 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; align-items: center; }
+    .card {
+      background: var(--card); border: 1px solid var(--rule); border-radius: 14px;
+      padding: 20px 22px; position: relative;
+    }
+    .card.ink-border { border: 1.5px solid var(--ink); }
+    .card.dark-card { background: var(--dark-card); border-color: #2E2E36; color: #F7F5EF; }
+    .card-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+    .card h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; line-height: 1.3; }
+    .card p, .card li { font-size: 13.8px; color: var(--ink-soft); line-height: 1.55; }
+    .card.dark-card p, .card.dark-card li { color: #C4C4CC; }
+    .clean-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .clean-list li { padding-left: 14px; position: relative; }
+    .clean-list li::before { content: "▪"; position: absolute; left: 0; color: var(--accent); font-weight: 900; }
+
+    /* Big Stat Blocks */
+    .big-num { font-size: clamp(34px, 4.2vw, 54px); font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
+    .big-num span { color: var(--accent); }
+    .stat-caption { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+    .slide.dark .stat-caption { color: #A1A1AA; }
+
+    /* Interactive Modal Trigger */
+    .btn-modal {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 15px; border-radius: 99px; border: 1.5px solid var(--ink);
+      background: var(--card); color: var(--ink); font-size: 12.5px; font-weight: 800;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .btn-modal:hover { background: var(--ink); color: #FFF; transform: translateY(-1px); }
+    .btn-accent { border-color: var(--accent); background: var(--accent); color: #FFF; }
+    .btn-accent:hover { background: #A33B20; border-color: #A33B20; }
+
+    /* SLIDE 1 HERO: Clone Grid / Video Stage */
+    .hero-stage {
+      position: relative; border-radius: 18px; overflow: hidden;
+      background: #1A1A1E; border: 1px solid #2F2F36; padding: 24px;
+      min-height: 360px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .hero-video {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      opacity: 0.45; display: none;
+    }
+    .npc-grid {
+      display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px;
+      position: relative; z-index: 2;
+    }
+    .npc-cell {
+      aspect-ratio: 1; border-radius: 8px; background: #26262B;
+      border: 1px solid #3A3A42; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; opacity: 0; transform: scale(0.5);
+    }
+    .npc-cell.neutral { background: #8E6D53; border-color: #C7A489; }
+    .npc-cell.point { background: var(--cobalt); border-color: #93C5FD; box-shadow: 0 0 18px rgba(37,99,235,0.55); }
+    .hero-stage-caption {
+      position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid #2E2E36; padding-top: 14px; margin-top: 16px; font-size: 12px; color: #A1A1AA;
+    }
+
+    /* Animated Stacked Bar (Slide 5) */
+    .bar-chart { display: flex; flex-direction: column; gap: 16px; }
+    .bar-row-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .stacked-track {
+      height: 34px; border-radius: 8px; overflow: hidden; display: flex; background: #EAE6DC;
+      border: 1px solid var(--rule);
+    }
+    .seg {
+      height: 100%; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: #FFF; width: 0%;
+      overflow: hidden; white-space: nowrap;
+    }
+    .seg.ach { background: #18181B; }
+    .seg.neu { background: #B08968; }
+    .seg.chr { background: #2563EB; }
+
+    /* Funnel Bars (Slide 8) */
+    .funnel-row { display: grid; grid-template-columns: 175px 1fr 1fr 78px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+    .f-bar-wrap { background: #ECE8DF; height: 22px; border-radius: 6px; overflow: hidden; position: relative; }
+    .f-bar { height: 100%; border-radius: 6px; width: 0%; display: flex; align-items: center; padding-left: 8px; color: #FFF; font-size: 11px; font-weight: 800; }
+    .f-bar.a { background: #52525B; }
+    .f-bar.b { background: var(--accent); }
+
+    /* Fixed Bottom Navigation Bar */
+    .nav-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 46px; z-index: 50;
+      background: rgba(18,18,18,0.92); backdrop-filter: blur(8px); color: #F7F5EF;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+      font-size: 12px;
+    }
+    .nav-progress { position: absolute; top: 0; left: 0; height: 2.5px; background: var(--accent); transition: width 0.35s ease; }
+    .nav-dots { display: flex; gap: 7px; align-items: center; }
+    .nav-dot {
+      width: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.28);
+      cursor: pointer; transition: all 0.2s ease; border: none;
+    }
+    .nav-dot.active { width: 24px; background: var(--accent); }
+    .nav-btns { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+      color: #FFF; padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.22); }
+    .timer-pill {
+      background: rgba(194,75,44,0.22); border: 1px solid var(--accent); color: #FDBA74;
+      padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800;
+      cursor: pointer; font-variant-numeric: tabular-nums;
+    }
+
+    /* Depth Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(10,10,12,0.74); backdrop-filter: blur(4px);
+      z-index: 100; display: none; align-items: center; justify-content: center; padding: 28px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--paper); color: var(--ink); width: 100%; max-width: 880px; max-height: 84vh;
+      overflow-y: auto; border-radius: 18px; padding: 26px 30px; border: 1.5px solid var(--ink);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid var(--ink); padding-bottom: 12px; margin-bottom: 16px; }
+    .modal-close { border: none; background: var(--ink); color: #FFF; width: 32px; height: 32px; border-radius: 50%; font-size: 15px; cursor: pointer; }
+    table.ed-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #FFF; }
+    table.ed-table th, table.ed-table td { border: 1px solid var(--rule); padding: 9px 10px; text-align: left; }
+    table.ed-table th { background: var(--ink); color: #FFF; font-weight: 700; }
+
+    @media (max-width: 900px) {
+      .slide { padding: 18px 20px 60px; }
+      .grid-2, .grid-3, .grid-12 { grid-template-columns: 1fr; }
+      .funnel-row { grid-template-columns: 120px 1fr 1fr 62px; font-size: 11.5px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" id="deck">
+
+    <!-- ==================== SLIDE 1: HOOK (0:00 ~ 0:20) ==================== -->
+    <section class="slide dark active" data-slide="1" data-time="0:00–0:20">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:16px;">CLONE CHECK</span><span class="issue-pill">2026 WINTER · DATA LITERACY</span></div>
+        <div class="run-right"><span>의류학과 × 데이터 분석</span><span>01 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-12">
+          <div>
+            <div class="h-kicker">OPENING HOOK · 00:00 — 00:20</div>
+            <h1 class="h-title" style="font-size:clamp(30px,3.8vw,48px);color:#FFF;">
+              내 주위는 왜 다<br/><em>같은 아우터</em>를 입을까?
+            </h1>
+            <p class="h-sub" style="margin-top:16px;font-size:16px;line-height:1.65;">
+              오늘 강의실까지 오며 마주친 똑같은 검정 숏패딩과 무채색 코트.<br/>
+              동일한 취향의 결과가 아닌, <strong style="color:#FFF;">랭킹 알고리즘이 만든 탐색 병목.</strong>
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px;">
+              <div class="card dark-card">
+                <div class="card-tag">무신사 TOP 50</div>
+                <div class="big-num"><span class="count-up" data-target="84.0" data-dec="1">0</span>%</div>
+                <div class="stat-caption">패딩·여성코트 동일 무채색 수렴</div>
+              </div>
+              <div class="card dark-card">
+                <div class="card-tag">여성코트 누적 리뷰</div>
+                <div class="big-num"><span class="count-up" data-target="96.9" data-dec="1">0</span>%</div>
+                <div class="stat-caption">무채색 상품의 극단적 선택 독식</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-stage" id="heroStage">
+            <!-- Google Flow AI Video Auto-Slot (slides/assets/hook_campus_npc.mp4 넣으면 자동 재생) -->
+            <video id="heroVideo" class="hero-video" src="assets/hook_campus_npc.mp4" autoplay loop muted playsinline></video>
+            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <span style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:#FDBA74;">LIVE VISUAL · 무신사 패딩 TOP 50 컬러 분포</span>
+              <span style="font-size:11px;color:#A1A1AA;">50개 중 무채색 42개</span>
+            </div>
+            <div class="npc-grid" id="npcGrid"></div>
+            <div class="hero-stage-caption">
+              <span>⬛ 무채색 42 (84%) &nbsp; 🟫 뉴트럴 4 (8%) &nbsp; 🟦 유채색 4 (8%)</span>
+              <span class="serif" style="font-style:italic;">Campus NPC Phenomenon</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: PROBLEM & DECISION (0:20 ~ 0:40) ==================== -->
+    <section class="slide" data-slide="2" data-time="0:20–0:40">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">PROBLEM &amp; DECISION</span><span class="issue-pill">FRAMEWORK</span></div>
+        <div class="run-right"><span>의사결정 중심 분석 설계</span><span>02 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="h-kicker">01 · PROBLEM DEFINITION</div>
+          <h2 class="h-title">단순 현상 관찰이 아닌 <em>플랫폼 MD 의사결정</em> 지원</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card ink-border">
+            <div class="card-tag">현상적 문제 · 소비자 관점</div>
+            <h3>캠퍼스 아우터 '패션 클론화'</h3>
+            <ul class="clean-list">
+              <li>판매량순·후기순 랭킹 상단으로의 극단적 구매 쏠림</li>
+              <li>실루엣·컬러 획일화 및 겨울 아우터 탐색 피로도 심화</li>
+            </ul>
+          </div>
+          <div class="card ink-border" style="background:#141414;color:#FFF;">
+            <div class="card-tag" style="color:#FDBA74;">구조적 문제 · 비즈니스 관점</div>
+            <h3 style="color:#FFF;">'스타일 탐색 병목 (Bottleneck)'</h3>
+            <ul class="clean-list" style="color:#D4D4D8;">
+              <li style="color:#D4D4D8;">상위 10% 인기 아우터의 리뷰·클릭 독점 구조</li>
+              <li style="color:#D4D4D8;">나머지 90% 다양한 소재·컬러 상품의 미탐색 및 유저 이탈</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-tag">STEP ① 수집 계획</div>
+            <h3>어디가 가장 심각한가</h3>
+            <p>무신사(패딩·여성코트)와 29CM(여성아우터) 교차 수집을 통한 플랫폼별 클론화 진단</p>
+          </div>
+          <div class="card">
+            <div class="card-tag">STEP ② A/B 실험 설계</div>
+            <h3>UI 개편의 인과적 가치</h3>
+            <p>인기순 나열(A) 대비 의류학적 믹스매치 큐레이션(B)의 탐색 분산 효과 검증</p>
+          </div>
+          <div class="card">
+            <div class="card-tag">STEP ③ 최종 의사결정</div>
+            <h3>개편 여부 및 적용 범위</h3>
+            <p>탈클론 클릭 비중·퍼널 전환율·리텐션 기반 전면 개편 vs 하이브리드 적용 결정</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: DATA COLLECTION (0:40 ~ 1:00) ==================== -->
+    <section class="slide" data-slide="3" data-time="0:40–1:00">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">DATA COLLECTION</span><span class="issue-pill">2-TRACK PIPELINE</span></div>
+        <div class="run-right"><span>수집 설계 및 한계 극복</span><span>03 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="h-kicker">02 · 2-TRACK COLLECTION</div>
+            <h2 class="h-title">실시간 랭킹 <em>150개 크롤링</em> × 비용 0원 A/B 웹</h2>
+          </div>
+          <button class="btn-modal" onclick="openModal('modalLimits')">🔍 3대 수집 한계 극복표 상세 보기</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card ink-border">
+            <div class="card-tag">TRACK 1 · FIRECRAWL 직접 크롤링 (N = 150)</div>
+            <h3>2개 플랫폼 × 3개 카테고리 주간 랭킹</h3>
+            <ul class="clean-list" style="margin-top:10px;">
+              <li><strong>무신사 숏패딩/헤비아우터</strong> 주간 판매수량순 TOP 50</li>
+              <li><strong>무신사 여성 겨울 코트</strong> 주간 판매수량순 TOP 50</li>
+              <li><strong>29CM 여성 아우터</strong> 주간 베스트 TOP 50 (컬러 옵션 포함)</li>
+              <li><strong>의류학적 변수 코딩:</strong> 실루엣 · 컬러 톤(상품명+썸네일 HSV) · 소재감</li>
+            </ul>
+            <div style="margin-top:14px;padding:10px 12px;background:#F3EFE8;border-radius:8px;font-size:12px;color:#57534E;">
+              <strong>현실 제약 및 합리적 대안:</strong> 지그재그(봇 차단 HTTP 500) · 에이블리(앱 전용 리다이렉트) 접근 제한 확인 → 20대 여성 대표 코트 플랫폼 <strong>29CM</strong> 채택
+            </div>
+          </div>
+
+          <div class="card ink-border">
+            <div class="card-tag">TRACK 2 · 직접 서비스 제작 및 행동 수집</div>
+            <h3>GitHub Pages + Supabase (무료 티어)</h3>
+            <ul class="clean-list" style="margin-top:10px;">
+              <li><strong>흥미 유발 진단형 웹:</strong> 30초 '겨울 캠퍼스 NPC 지수' 테스트</li>
+              <li><strong>비용 0원 자발적 확산:</strong> 기프티콘 설문 배제, 결과 카드 공유 유도</li>
+              <li><strong>어뷰징 원천 차단:</strong> DB 유니크 제약 기반 세션 중복 클릭 방지</li>
+              <li><strong>5단계 퍼널 로깅:</strong> 진입 → 진단 → 클릭 → 찜/구매의향 → 리텐션</li>
+            </ul>
+            <div style="margin-top:14px;padding:10px 12px;background:#EEF2FF;border-radius:8px;font-size:12px;color:#1E3A8A;">
+              <strong>왜 직접 수집인가:</strong> 캐글·공공데이터에 없는 2026 겨울 한국 플랫폼 현장성 + 세상에 없는 B안 UI의 인과 검증 필수
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: EDA 1 - OUTLIERS (1:00 ~ 1:20) ==================== -->
+    <section class="slide" data-slide="4" data-time="1:00–1:20">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">EDA · OUTLIER VALIDATION</span><span class="issue-pill">Z-SCORE VS IQR</span></div>
+        <div class="run-right"><span>분포 확인 후 기준 비교</span><span>04 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="h-kicker">03 · DISTRIBUTION &amp; MASKING EFFECT</div>
+            <h2 class="h-title">극단적 우편향 분포, <em>Z-점수가 놓친</em> 2,000건 이상치</h2>
+          </div>
+          <button class="btn-modal" onclick="openModal('modalOutliers')">📋 이상치 15건 원본 목록 &amp; 민감도 분석</button>
+        </div>
+
+        <div class="grid-12">
+          <!-- Animated Skewed Histogram SVG -->
+          <div class="card ink-border">
+            <div class="card-tag">무신사 여성코트 리뷰 수 분포 (왜도 4.54 · 평균 432 vs 중앙값 47)</div>
+            <svg id="svgHist" viewBox="0 0 540 250" style="width:100%;height:auto;margin-top:6px;">
+              <!-- Grid lines -->
+              <line x1="42" y1="210" x2="520" y2="210" stroke="#121212" stroke-width="1.5"/>
+              <line x1="42" y1="20" x2="42" y2="210" stroke="#121212" stroke-width="1.5"/>
+              <!-- Skewed Bars -->
+              <rect class="hist-bar" x="52" y="210" width="38" height="0" data-h="176" fill="#18181B" rx="3"/>
+              <rect class="hist-bar" x="95" y="210" width="38" height="0" data-h="22" fill="#3F3F46" rx="3"/>
+              <rect class="hist-bar" x="155" y="210" width="34" height="0" data-h="10" fill="#C24B2C" rx="3"/>
+              <rect class="hist-bar" x="380" y="210" width="34" height="0" data-h="10" fill="#2563EB" rx="3"/>
+              <rect class="hist-bar" x="470" y="210" width="34" height="0" data-h="10" fill="#2563EB" rx="3"/>
+
+              <!-- IQR Line -->
+              <line id="lineIQR" x1="115" y1="210" x2="115" y2="210" data-y2="22" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="6,4"/>
+              <text x="121" y="38" fill="#DC2626" font-size="11.5" font-weight="800">IQR 상한 (503건)</text>
+
+              <!-- Z=+2 Line -->
+              <line id="lineZ2" x1="255" y1="210" x2="255" y2="210" data-y2="22" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="3,4"/>
+              <text x="261" y="38" fill="#2563EB" font-size="11.5" font-weight="800">Z = +2 (3,238건)</text>
+
+              <!-- Callout for Masking Effect -->
+              <rect x="132" y="128" width="136" height="44" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+              <text x="142" y="146" fill="#991B1B" font-size="11" font-weight="800">마스킹 효과 누락!</text>
+              <text x="142" y="162" fill="#7F1D1D" font-size="10.5">리뷰 2,000건 (Z=+1.12)</text>
+
+              <!-- Labels -->
+              <text x="56" y="228" font-size="11" fill="#555">0~500</text>
+              <text x="155" y="228" font-size="11" fill="#C24B2C" font-weight="700">2,000</text>
+              <text x="380" y="228" font-size="11" fill="#2563EB" font-weight="700">6,000</text>
+              <text x="470" y="228" font-size="11" fill="#2563EB" font-weight="700">8,000</text>
+            </svg>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-tag">기준 차이 진단</div>
+              <h3>Z-점수 마스킹 효과 확인</h3>
+              <p>상위 1~2위 메가히트 상품이 평균·표준편차를 끌어올려 <strong>중앙값의 42.6배(2,000건)</strong> 상품조차 Z-점수 누락. IQR 교차 탐지 필수.</p>
+            </div>
+            <div class="card ink-border">
+              <div class="card-tag">3유형 판단 &amp; 최종 처리</div>
+              <h3>삭제 대신 '원본 유지 + 민감도 검증'</h3>
+              <ul class="clean-list">
+                <li>입력 오류·명백한 어뷰징 <strong>0건</strong></li>
+                <li>메가히트 극단값은 클론화 병목의 <strong>핵심 분석 대상</strong></li>
+                <li>IQR 이상치 제거 시에도 무신사 무채색 비중 <strong>84% → 82~84% 불변</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: EDA 2 - COLOR & PRICE (1:20 ~ 1:45) ==================== -->
+    <section class="slide" data-slide="5" data-time="1:20–1:45">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">EDA · CLONE SPECTRUM</span><span class="issue-pill">χ² = 23.54, p &lt; 0.001</span></div>
+        <div class="run-right"><span>플랫폼별 컬러 쏠림 및 가격 통제</span><span>05 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="h-kicker">04 · COLOR CLONE LAW &amp; PRICE CONTROL</div>
+          <h2 class="h-title">무신사 <em>84% 무채색 법칙</em> vs 29CM 뉴트럴 분산</h2>
+        </div>
+
+        <div class="grid-12">
+          <div class="card ink-border">
+            <div class="card-tag">상품 비중 vs 누적 리뷰(실제 선택) 컬러 점유율</div>
+            <div class="bar-chart" id="colorBars" style="margin-top:10px;">
+              <div>
+                <div class="bar-row-label"><span>무신사 숏패딩 (TOP 50 상품)</span><span>무채색 84% · 유채색 8%</span></div>
+                <div class="stacked-track">
+                  <div class="seg ach" data-w="84">84.0%</div>
+                  <div class="seg neu" data-w="8">8%</div>
+                  <div class="seg chr" data-w="8">8%</div>
+                </div>
+              </div>
+              <div>
+                <div class="bar-row-label"><span>무신사 여성코트 (누적 리뷰 점유율)</span><span style="color:var(--accent);">무채색 96.9% 독식</span></div>
+                <div class="stacked-track">
+                  <div class="seg ach" data-w="96.9">96.9%</div>
+                  <div class="seg neu" data-w="2.4"></div>
+                  <div class="seg chr" data-w="0.7"></div>
+                </div>
+              </div>
+              <div>
+                <div class="bar-row-label"><span>29CM 여성아우터 (TOP 50 상품)</span><span>무채색 46% · 뉴트럴 42%</span></div>
+                <div class="stacked-track">
+                  <div class="seg ach" data-w="46">46.0%</div>
+                  <div class="seg neu" data-w="42">42.0%</div>
+                  <div class="seg chr" data-w="12">12%</div>
+                </div>
+              </div>
+              <div>
+                <div class="bar-row-label"><span>29CM 여성아우터 (누적 리뷰 점유율)</span><span style="color:#8E6D53;">뉴트럴 57.4% 우세</span></div>
+                <div class="stacked-track">
+                  <div class="seg ach" data-w="39.8">39.8%</div>
+                  <div class="seg neu" data-w="57.4">57.4%</div>
+                  <div class="seg chr" data-w="2.8"></div>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:14px;font-size:12px;font-weight:700;">
+              <span>⬛ 무채색</span><span style="color:#8E6D53;">🟫 뉴트럴/어스</span><span style="color:#2563EB;">🟦 유채색/포인트</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-tag">가격 교란변수 통제 (Mann-Whitney U)</div>
+              <h3>"싸서 검정색 샀다" 반론 기각</h3>
+              <ul class="clean-list">
+                <li>무신사 패딩: 무채색 9.4만 vs 비무채색 9.7만 (<strong>p = 0.92</strong>)</li>
+                <li>무신사 코트: 무채색 14.7만 vs 비무채색 11.9만 (<strong>p = 0.47</strong>)</li>
+                <li>29CM 아우터: 양측 동일 17.0만원 (<strong>p = 0.86</strong>)</li>
+              </ul>
+            </div>
+            <div class="card" style="background:#141414;color:#FFF;">
+              <div class="card-tag" style="color:#FDBA74;">브랜드 집중도 격차</div>
+              <h3 style="color:#FFF;">무신사 코트 단일 PB 28% 독식</h3>
+              <p style="color:#D4D4D8;">무신사 여성코트 TOP 50은 고유 브랜드 <strong>22개</strong>, 상위 3개 브랜드가 <strong>정확히 50%</strong> 점유. 29CM은 <strong>35개</strong> 브랜드로 1.6배 분산.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: EDA 3 - BOTTLENECK & AI CRITIC (1:45 ~ 2:05) ==================== -->
+    <section class="slide" data-slide="6" data-time="1:45–2:05">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">BOTTLENECK &amp; CLOTHING SCIENCE</span><span class="issue-pill">AI CROSS-CHECK</span></div>
+        <div class="run-right"><span>파레토 쏠림 · 의류학 구조 · AI 반론</span><span>06 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div class="h-kicker">05 · PARETO BOTTLENECK &amp; TEXTURE GAP</div>
+            <h2 class="h-title">상위 10%의 리뷰 <em>79% 독식</em> · 소재감의 극명한 대비</h2>
+          </div>
+          <button class="btn-modal btn-accent" onclick="openModal('modalCritic')">🛡️ AI 비평가 6대 반론 &amp; 10초 방어표</button>
+        </div>
+
+        <div class="grid-12">
+          <!-- Animated Lorenz Curve SVG -->
+          <div class="card ink-border">
+            <div class="card-tag">로렌츠 집중 곡선 — 상위 10%(5개 상품) 리뷰 독식률</div>
+            <svg viewBox="0 0 500 255" style="width:100%;height:auto;margin-top:4px;">
+              <line x1="45" y1="220" x2="475" y2="220" stroke="#121212" stroke-width="1.5"/>
+              <line x1="45" y1="20" x2="45" y2="220" stroke="#121212" stroke-width="1.5"/>
+              <!-- Equality line -->
+              <line x1="45" y1="220" x2="475" y2="20" stroke="#A1A1AA" stroke-dasharray="5,5" stroke-width="1.4"/>
+              <!-- 10% vertical -->
+              <line x1="88" y1="20" x2="88" y2="220" stroke="#DC2626" stroke-dasharray="3,4" stroke-width="1.4"/>
+              <text x="94" y="206" fill="#DC2626" font-size="11" font-weight="800">상위 10% (5개)</text>
+
+              <!-- Lorenz paths (drawn with stroke-dashoffset animation) -->
+              <path class="lorenz-path" d="M 45 220 Q 62 60, 88 62 T 230 34 T 475 20" fill="none" stroke="#52525B" stroke-width="3.2"/>
+              <path class="lorenz-path" d="M 45 220 Q 70 95, 88 83 T 240 42 T 475 20" fill="none" stroke="#121212" stroke-width="3.2"/>
+              <path class="lorenz-path" d="M 45 220 Q 78 128, 88 109 T 250 50 T 475 20" fill="none" stroke="#C24B2C" stroke-width="3.2"/>
+
+              <!-- Legend box -->
+              <rect x="235" y="138" width="232" height="72" rx="8" fill="#FAF9F6" stroke="#DFD9CC"/>
+              <text x="247" y="158" font-size="11.5" font-weight="800" fill="#52525B">━ 무신사 코트: Gini 0.845 (TOP10%→79%)</text>
+              <text x="247" y="178" font-size="11.5" font-weight="800" fill="#121212">━ 무신사 패딩: Gini 0.750 (TOP10%→69%)</text>
+              <text x="247" y="198" font-size="11.5" font-weight="800" fill="#C24B2C">━ 29CM 아우터: Gini 0.703 (TOP10%→55%)</text>
+            </svg>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card">
+              <div class="card-tag">의류학적 구조 분석</div>
+              <h3>실루엣 &amp; 텍스처(소재감) 편중</h3>
+              <ul class="clean-list">
+                <li><strong>무신사 패딩:</strong> 크롭·숏 실루엣 <strong>100%</strong>, 매트 나일론·다운 중심</li>
+                <li><strong>무신사 코트:</strong> 울·캐시미어 모직 <strong>58%</strong>, 랭킹-리뷰 고착 <strong>ρ=-0.43 (p&lt;0.001)</strong></li>
+                <li><strong>29CM 아우터:</strong> <strong>퍼·플리스·시어링 52%</strong> — 질감 변주로 클론화 완화</li>
+              </ul>
+            </div>
+            <div class="card" style="background:#FFF7ED;border-color:#FDBA74;">
+              <div class="card-tag">AI 비평가 핵심 반론 → 3단계 연결고리</div>
+              <h3>"원래 블랙 취향 아니냐(역인과)?"</h3>
+              <p>관측 데이터(상관관계)만으로 알고리즘 인과 단정 불가. <strong>동일 상품 풀 A/B 테스트</strong>로 인과관계 직접 검증.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: A/B TEST & RETENTION DESIGN (2:05 ~ 2:30) ==================== -->
+    <section class="slide" data-slide="7" data-time="2:05–2:30">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">A/B EXPERIMENT &amp; RETENTION</span><span class="issue-pill">CONTROLLED POOL</span></div>
+        <div class="run-right"><span>인과 검증 실험 설계</span><span>07 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="h-kicker">06 · CAUSAL EXPERIMENT DESIGN</div>
+          <h2 class="h-title">동일한 아우터 12개, <em>보여주는 방식(UI)</em>만 변경</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-tag">A안 (대조군 · 50%)</div>
+            <h3>기존 인기·리뷰순 랭킹</h3>
+            <ul class="clean-list">
+              <li>누적 리뷰순 <strong>#1 ~ #12</strong> 나열</li>
+              <li>상단 1~6위: 인기 무채색 기본템</li>
+              <li><code>리뷰 1만+</code> 사회적 증거 배지 강조</li>
+            </ul>
+          </div>
+
+          <div class="card ink-border" style="background:#FAF5EE;">
+            <div class="card-tag">B안 (실험군 · 50%)</div>
+            <h3>의류학적 믹스매치 큐레이션</h3>
+            <ul class="clean-list">
+              <li><strong>완전히 동일한 12개 상품</strong> 재배치</li>
+              <li>3대 테마: <strong>텍스처 · 어스톤 · 원포인트</strong></li>
+              <li>숨은 탈클론 아우터를 기본템과 페어링</li>
+            </ul>
+          </div>
+
+          <div class="card ink-border" style="text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div class="card-tag">LIVE PILOT · 지금 30초 체험 가능</div>
+            <img src="assets/clone_check_qr.png" alt="CLONE CHECK QR" style="width:136px;height:136px;border-radius:10px;border:1px solid var(--rule);margin:6px 0;" />
+            <div style="font-size:12px;font-weight:800;">내 겨울 캠퍼스 NPC 지수 테스트</div>
+            <div style="font-size:11px;color:var(--muted);">스캔 시 A/B 50:50 자동 분기</div>
+          </div>
+        </div>
+
+        <div class="card" style="display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center;">
+          <div>
+            <div class="card-tag">핵심 지표 (NORTH STAR) &amp; 5단계 퍼널</div>
+            <p><strong>진입 → NPC 진단 → 아우터 클릭(★ 탈클론 클릭 비중) → 찜/구매 링크 전환 → 리텐션 참여</strong></p>
+          </div>
+          <div style="border-left:1.5px solid var(--rule);padding-left:18px;">
+            <div class="card-tag">리텐션 장치 — 다시 사용할 이유 2가지</div>
+            <p><strong>① 추천인 바이럴(<code>?ref=</code>):</strong> 친구 공유 시 시크릿 룩북 잠금 해제<br/><strong>② 정각 드롭:</strong> 매일 낮 12시 클론 탈출 3선 알림 예약</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: A/B RESULTS - REAL PILOT DATA (2:30 ~ 2:55) ==================== -->
+    <section class="slide" data-slide="8" data-time="2:30–2:55">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">EXPERIMENT RESULTS</span><span class="issue-pill" id="liveBadge">PILOT REAL DATA · N = 31</span></div>
+        <div class="run-right"><span>실증 파일럿 결과 · 반전 욕구 &amp; 90% 이탈 병목</span><span>08 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div class="h-kicker">07 · REAL PILOT FINDINGS (N = 31 · 76 EVENTS)</div>
+            <h2 class="h-title">현실 <em>무채색 90%</em> vs 속마음 <em>변주 희망 75%</em> · 퍼널 90% 이탈</h2>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-modal" onclick="openModal('modalPilotStats')">📊 Fisher 검정 · Q1~Q4 상세표</button>
+            <button class="btn-modal" id="btnRefreshLive" onclick="fetchSupabaseLive()">📡 Supabase 최신 동기화</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card ink-border">
+            <div class="card-tag">대학생 평균 NPC 지수 (n=20)</div>
+            <div class="big-num"><span>75.9</span>%</div>
+            <div class="stat-caption">블랙·무채색 90% · 숏패딩 85% (씬스틸러 0%)</div>
+          </div>
+          <div class="card ink-border" style="background:#141414;color:#FFF;">
+            <div class="card-tag" style="color:#FDBA74;">★ 반전 발견 · 잠재 탈클론 욕구</div>
+            <div class="big-num" style="color:#FFF;"><span>75.0</span>%</div>
+            <div class="stat-caption">텍스처 변주 40% + 어스톤 25% + 포인트 10%</div>
+          </div>
+          <div class="card ink-border">
+            <div class="card-tag">파일럿 A/B 퍼널 핵심 병목</div>
+            <div class="big-num" style="color:#DC2626;">90.0%</div>
+            <div class="stat-caption">진단 완료 100% → 결과 후 피드 클릭 이탈률</div>
+          </div>
+        </div>
+
+        <div class="card ink-border">
+          <div class="funnel-row" style="font-weight:800;border-bottom:2px solid var(--ink);padding-top:0;">
+            <div>실제 Supabase 퍼널 지표 (N=31)</div>
+            <div>A안 인기순 (n=15)</div>
+            <div>B안 큐레이션 (n=16)</div>
+            <div>차이 / 검정</div>
+          </div>
+          <div id="funnelRows"></div>
+          <p id="liveModeNote" style="margin-top:10px;font-size:11.8px;color:var(--ink-soft);font-weight:600;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: DECISION & HYBRID PLAN (2:55 ~ 3:15) ==================== -->
+    <section class="slide" data-slide="9" data-time="2:55–3:15">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:15px;">STRATEGIC DECISION</span><span class="issue-pill">HOLD → HYBRID + V2</span></div>
+        <div class="run-right"><span>정직한 MD 의사결정 &amp; 2차 해결책</span><span>09 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="h-kicker">08 · HONEST DATA-DRIVEN MD DECISION</div>
+          <h2 class="h-title">전면 개편 <em>보류(Hold)</em> → 텍스처·어스톤 <em>하이브리드</em> 도입</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card ink-border">
+            <div class="card-tag">판단 근거 · 데이터에 정직한 보류 결정</div>
+            <h3>클릭 표본 부족 (p=1.00) &amp; 90% 이탈 병목</h3>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li>B안 CTR(<strong>11.1%</strong> vs 9.1%)·공유율(+2.0%p) 소폭 우세이나 <strong>통계적 비유의</strong></li>
+              <li><strong>실시간 유저 피드백 반영 (v1→v1.5):</strong> 초반 남성 편중 지적 즉시 수용, 여성(상단)·남성(하단) 성별 분리 개선</li>
+              <li>검증 미완 상태에서 메인 랭킹 전면 교체는 <strong>과도한 매출 리스크</strong></li>
+            </ul>
+          </div>
+
+          <div class="card ink-border" style="background:#FAF5EE;">
+            <div class="card-tag">문제 해결 로드맵 · 2단계 보완 전략</div>
+            <h3>Q4 1순위 니즈(텍스처 40%·어스톤 25%) 공략</h3>
+            <ul class="clean-list" style="margin-top:8px;">
+              <li><strong>① 하이브리드 우선 배치:</strong> 인기 1~3위 블랙 아우터 상세페이지 하단에 <em>'텍스처·어스톤 대안 믹스매치'</em> 모듈 삽입</li>
+              <li><strong>② 퍼널 병목 해소(2차 실험 v2):</strong> 정적 피드 대신 <strong>1:1 스와이프 카드</strong>로 클릭 마찰 제거 (목표 클릭 100건+)</li>
+              <li><strong>③ 리텐션 강화:</strong> 결과 잠금 해제 전 즉각적 스타일 비교 유도</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card" style="background:#141414;color:#FFF;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;">
+          <div>
+            <div class="card-tag" style="color:#FDBA74;">FINAL MD DECISION</div>
+            <div style="font-size:17.5px;font-weight:800;">성급한 전면 개편 배제 — '상세페이지 하이브리드 도입 + v2 스와이프 재실험' 단계적 실행</div>
+          </div>
+          <div style="font-size:12.5px;color:#A1A1AA;font-weight:700;">리스크 통제 · 잠재 수요(75%) 공략</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: IMPACT & CLOSING (3:15 ~ 3:30) ==================== -->
+    <section class="slide dark" data-slide="10" data-time="3:15–3:30">
+      <div class="slide-top">
+        <div class="run-left"><span class="serif" style="font-size:16px;">EXPECTED IMPACT</span><span class="issue-pill">CLOSING</span></div>
+        <div class="run-right"><span>비전 및 기대효과</span><span>10 / 10</span></div>
+      </div>
+      <div class="slide-body">
+        <div class="h-kicker">09 · VISION &amp; EXPECTED IMPACT</div>
+        <h2 class="h-title" style="color:#FFF;">데이터로 회복하는 <em>겨울 옷장의 다양성</em></h2>
+
+        <div class="grid-3" style="margin-top:6px;">
+          <div class="card dark-card">
+            <div class="card-tag" style="color:#FDBA74;">01 · 소비자 (대학생)</div>
+            <h3>실패 없는 스타일 확장</h3>
+            <p>캠퍼스 클론화 피로도 해소. 의류학 믹스매치 가이드 기반의 안전한 소재·컬러 변주 경험.</p>
+          </div>
+          <div class="card dark-card">
+            <div class="card-tag" style="color:#FDBA74;">02 · 패션 플랫폼</div>
+            <h3>병목 해소 및 리텐션 상승</h3>
+            <p>상위 1~3위 이탈 감소, 체류시간·재방문율 제고 및 중소·신진 브랜드로의 건강한 매출 분산.</p>
+          </div>
+          <div class="card dark-card">
+            <div class="card-tag" style="color:#FDBA74;">03 · 의류·패션 산업</div>
+            <h3>지속가능한 패션 순환</h3>
+            <p>소수 인기 기본템 과잉 생산과 시즌 종료 후 악성 재고 폐기 완화에 기여.</p>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid rgba(255,255,255,0.2);padding-top:22px;margin-top:8px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;">
+          <div>
+            <div class="serif" style="font-size:26px;font-style:italic;color:#FDBA74;">"Not Uniform Taste, Just Algorithmic Bottleneck."</div>
+            <div style="font-size:15px;color:#E4E4E7;font-weight:700;margin-top:6px;">획일화된 취향이 아닌 알고리즘의 병목 — 데이터와 의류학으로 여는 새로운 선택.</div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:#A1A1AA;">
+            <div>THANK YOU · Q&amp;A</div>
+            <div style="margin-top:3px;">데이터리터러시의이해 기말 발표</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== INTERACTIVE DEPTH MODALS ==================== -->
+  <!-- Modal 1: 3 Limitations -->
+  <div class="modal-overlay" id="modalLimits">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:19px;font-weight:800;">🔍 데이터 수집 3대 한계점 및 극복 전략</h3>
+        <button class="modal-close" onclick="closeModals()">✕</button>
+      </div>
+      <table class="ed-table">
+        <thead><tr><th style="width:24%;">수집 한계점</th><th>본 프로젝트의 구체적 해결 전략</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. 플랫폼별 연령대 편향</strong></td><td>20대 대학생 타겟 발표 목적에 부합하는 주력 플랫폼(무신사·29CM) 의도적 선정 및 패딩·코트·아우터 3개군 교차 비교.</td></tr>
+          <tr><td><strong>2. 어뷰징·중복 클릭 조작</strong></td><td>크롤링 데이터는 Z-점수/IQR 이상치 교차 점검 완료. A/B 웹은 Supabase DB 유니크 제약(<code>session_id+event_type+product_id</code>)으로 1인 다중 클릭 원천 차단(HTTP 409).</td></tr>
+          <tr><td><strong>3. 설문조사 자본 소요</strong></td><td>기프티콘 보상 설문 대신 30초 흥미 유발 '캠퍼스 NPC 지수' 진단형 웹 + 공유 시크릿 룩북 리워드로 비용 0원 확보.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal 2: Outliers & Sensitivity -->
+  <div class="modal-overlay" id="modalOutliers">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:19px;font-weight:800;">📋 리뷰 수 이상치 비교 (Z-점수 vs IQR) &amp; 민감도 분석</h3>
+        <button class="modal-close" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:12px;">삭제 전 원본 목록 추출 결과, 입력 오류 0건. 모두 '탐색 병목의 핵심 메가히트 상품'으로 전원 유지하되 비모수 통계 및 민감도 분석 병행.</p>
+      <table class="ed-table" style="margin-bottom:16px;">
+        <thead><tr><th>카테고리</th><th>순위·브랜드</th><th>원본 리뷰</th><th>Z-점수</th><th>IQR 상한</th><th>기준 차이</th><th>판단</th></tr></thead>
+        <tbody>
+          <tr><td>무신사_패딩</td><td>#3 무신사 스탠다드</td><td><strong>10,000+</strong></td><td>+4.10</td><td>1,361</td><td>Z·IQR 모두</td><td>유지 (상한절단 핵심 대상)</td></tr>
+          <tr><td>무신사_패딩</td><td>#10 아웃스탠딩</td><td><strong>4,000</strong></td><td style="color:#DC2626;font-weight:800;">+1.37</td><td>1,361</td><td>IQR만 탐지 (마스킹)</td><td>유지 (민감도 비교)</td></tr>
+          <tr><td>무신사_여성코트</td><td>#1 드로우핏</td><td><strong>8,000</strong></td><td>+5.40</td><td>503</td><td>Z·IQR 모두</td><td>유지 (1위 병목 증거)</td></tr>
+          <tr><td>무신사_여성코트</td><td>#3 무신사 스탠다드 우먼</td><td><strong>6,000</strong></td><td>+3.97</td><td>503</td><td>Z·IQR 모두</td><td>유지 (핵심 대상)</td></tr>
+          <tr><td>무신사_여성코트</td><td>#6 트릴리온</td><td><strong>2,000</strong></td><td style="color:#DC2626;font-weight:800;">+1.12</td><td>503</td><td>IQR만 탐지 (중앙값 42.6배)</td><td>유지 (마스킹 사례)</td></tr>
+          <tr><td>29CM_여성아우터</td><td>#12 오떼뜨</td><td><strong>1,300</strong></td><td>+4.81</td><td>394</td><td>Z·IQR 모두</td><td>유지 (대표 퍼코트)</td></tr>
+        </tbody>
+      </table>
+      <div style="background:#FAF5EE;border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13px;">
+        <strong>✅ 민감도 검증 (IQR 이상치 15건 전원 제거 시):</strong> 무신사 패딩 무채색 <code>84.0% → 84.1%</code> · 무신사 코트 <code>84.0% → 82.2%</code> · 29CM <code>46.0% → 47.8%</code>. 이상치 제거 여부와 무관하게 <strong>결론 완전 불변</strong>.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: AI Critic 6 Counterarguments -->
+  <div class="modal-overlay" id="modalCritic">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:19px;font-weight:800;">🛡️ 독립 AI 비평가 교차 검증 — 6대 반론 &amp; 10초 방어표</h3>
+        <button class="modal-close" onclick="closeModals()">✕</button>
+      </div>
+      <table class="ed-table">
+        <thead><tr><th style="width:22%;">반론 / 위험성</th><th style="width:36%;">비전공자 10초 이해</th><th>우리 프로젝트의 방어 &amp; 보완책</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Z-점수 마스킹</strong></td><td>초대형 1~2등 때문에 2,000건 인기작도 정상치로 묻힘</td><td>IQR 기준 병행 + 평균 대신 중앙값·비모수 검정 채택</td></tr>
+          <tr><td><strong>2. 이상치 전원 유지 왜곡</strong></td><td>1~2등이 전체 평균과 점유율을 과도하게 끌어올림</td><td>이상치 제거 민감도 분석 병기 (무채색 비중 84%→82~84% 불변)</td></tr>
+          <tr><td><strong>3. 1만+ 절단·블프 편향</strong></td><td>11월 블프 세일 단면 스냅샷 및 1만+ 상한 절단</td><td>상한 절단은 보수적 추정. 세일 시즌 한계 명시 및 비세일 재수집 제언</td></tr>
+          <tr><td><strong>4. 이용자층 선택 편향</strong></td><td>가성비 유저는 무신사, 감도 유저는 29CM으로 사전 분리</td><td>여성 전용 코트 대조(84% vs 46%) + 가격 통제 검정(p=0.47~0.92) 완료</td></tr>
+          <tr><td><strong>5. 썸네일 HSV 오차</strong></td><td>사진 자동 판독 오차 및 멀티컬러 옵션 미반영 가능</td><td>육안 검수 갤러리 제공 + '대표 썸네일 블랙 노출' 자체가 시각 병목 핵심</td></tr>
+          <tr><td><strong>6. 역인과 (취향 vs 알고리즘)</strong></td><td>원래 블랙을 좋아해서 1등 된 것 아닌가?</td><td>관측 데이터 한계 인정 → 동일 상품 풀 A/B 테스트로 인과 직접 검증</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal 4: Real Pilot Fisher Test & Q1-Q4 Reality vs Desire Table -->
+  <div class="modal-overlay" id="modalPilotStats">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="font-size:19px;font-weight:800;">📊 파일럿 실증 데이터 상세 (N = 31 · 20명 진단 완료)</h3>
+        <button class="modal-close" onclick="closeModals()">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:12px;"><strong>① 대학생 현실 vs 잠재 변주 욕구 대조 (Q1~Q4, n=20)</strong> — 평균 NPC 지수 75.9% (중앙값 79.5%)</p>
+      <table class="ed-table" style="margin-bottom:16px;">
+        <thead><tr><th>문항</th><th>1위 응답</th><th>2위 응답</th><th>핵심 해석</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Q1. 현재 컬러</strong></td><td>블랙·차콜 <strong>80.0%</strong> (16명)</td><td>그레이·아이보리 10% (2명)</td><td><strong>무채색 90.0%</strong> · 유채색 <strong>0.0%</strong></td></tr>
+          <tr><td><strong>Q2. 현재 실루엣</strong></td><td>매트 숏패딩 <strong>85.0%</strong> (17명)</td><td>하프 울·더플 10% (2명)</td><td>무신사 패딩 숏·크롭 100%와 현장 일치</td></tr>
+          <tr><td><strong>Q3. 구매 기준</strong></td><td>소재·원단·핏 <strong>35.0%</strong> (7명)</td><td>랭킹 25% · 가성비 25% · 개성 15%</td><td><strong>50%가 랭킹·가격보다 소재·핏·개성 중시</strong></td></tr>
+          <tr><td><strong>Q4. 변주 의향</strong></td><td>소재·텍스처 변주 <strong>40.0%</strong> (8명)</td><td>어스톤 25% · 기본 25% · 포인트 10%</td><td><strong>75%가 탈클론 변주 희망</strong> (텍스처+어스톤 65%)</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:10px;"><strong>② A/B 퍼널 통계 검정 (Fisher 정확 검정, N=31)</strong></p>
+      <table class="ed-table">
+        <thead><tr><th>지표</th><th>A안 인기순 (n=15)</th><th>B안 큐레이션 (n=16)</th><th>차이</th><th>Fisher p-value</th></tr></thead>
+        <tbody>
+          <tr><td>진단 완료율 (진입 대비)</td><td>11/15 (73.3%)</td><td>9/16 (56.2%)</td><td>-17.1%p</td><td>시작 대비 양측 <strong>100%</strong></td></tr>
+          <tr><td>아우터 상세 클릭률 (CTR)</td><td>1/11 (9.1%)</td><td>1/9 (11.1%)</td><td>+2.0%p</td><td>p = 1.00 (비유의)</td></tr>
+          <tr><td>찜 / 구매 링크 전환율</td><td>1/11 (9.1%)</td><td>0/9 (0.0%)</td><td>-9.1%p</td><td>p = 1.00 (비유의)</td></tr>
+          <tr><td>리텐션 공유 참여율</td><td>1/11 (9.1%)</td><td>1/9 (11.1%)</td><td>+2.0%p</td><td>p = 1.00 (비유의)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== FIXED BOTTOM NAV ==================== -->
+  <nav class="nav-bar">
+    <div class="nav-progress" id="navProgress" style="width:10%;"></div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <strong class="serif" style="letter-spacing:0.06em;">CLONE CHECK</strong>
+      <span id="navTimeSlot" style="color:#A1A1AA;">0:00–0:20</span>
+    </div>
+    <div class="nav-dots" id="navDots"></div>
+    <div class="nav-btns">
+      <button class="timer-pill" id="btnTimer" title="클릭하여 3분 30초 리허설 타이머 시작/정지">⏱ 03:30</button>
+      <button class="nav-btn" onclick="prevSlide()">← 이전</button>
+      <button class="nav-btn" onclick="nextSlide()">다음 →</button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. SLIDE NAVIGATION & ANIMATIONS (ANIME.JS)
+    // =========================================================================
+    const slides = [...document.querySelectorAll(".slide")];
+    let current = 0;
+
+    // Build NPC 50-cell visual grid on Slide 1 (42 achromatic, 4 neutral, 4 chromatic)
+    const npcGrid = document.getElementById("npcGrid");
+    const cellTypes = [
+      ...Array(42).fill("ach"),
+      ...Array(4).fill("neutral"),
+      ...Array(4).fill("point")
+    ];
+    // Spread neutral & point cells naturally
+    const visualOrder = Array(50).fill("ach");
+    [13, 24, 36, 44].forEach(i => visualOrder[i] = "neutral");
+    [18, 29, 38, 47].forEach(i => visualOrder[i] = "point");
+    visualOrder.forEach(t => {
+      const d = document.createElement("div");
+      d.className = `npc-cell ${t}`;
+      d.textContent = t === "ach" ? "🧥" : (t === "neutral" ? "🧸" : "✨");
+      npcGrid.appendChild(d);
+    });
+
+    // Auto-enable Google Flow video if slides/assets/hook_campus_npc.mp4 exists
+    const heroVideo = document.getElementById("heroVideo");
+    heroVideo.addEventListener("loadeddata", () => { heroVideo.style.display = "block"; });
+
+    // Build Nav Dots
+    const navDots = document.getElementById("navDots");
+    slides.forEach((_, idx) => {
+      const b = document.createElement("button");
+      b.className = "nav-dot" + (idx === 0 ? " active" : "");
+      b.onclick = () => goSlide(idx);
+      navDots.appendChild(b);
+    });
+
+    function runSlideAnimations(idx) {
+      const s = slides[idx];
+      // Slide 1: NPC Grid cascade + Count-up numbers
+      if (idx === 0) {
+        anime.remove(".npc-cell");
+        anime({
+          targets: ".npc-cell",
+          opacity: [0, 1],
+          scale: [0.5, 1],
+          delay: anime.stagger(18, { grid: [10, 5], from: "first" }),
+          duration: 500,
+          easing: "easeOutExpo"
+        });
+        s.querySelectorAll(".count-up").forEach(el => {
+          const target = parseFloat(el.dataset.target);
+          const dec = parseInt(el.dataset.dec || "0", 10);
+          const obj = { val: 0 };
+          anime({
+            targets: obj,
+            val: target,
+            duration: 1100,
+            easing: "easeOutExpo",
+            update: () => { el.textContent = obj.val.toFixed(dec); }
+          });
+        });
+      }
+      // Slide 4: Histogram bar growth + IQR/Z line sweep
+      if (idx === 3) {
+        s.querySelectorAll(".hist-bar").forEach((bar, i) => {
+          const h = parseFloat(bar.dataset.h);
+          anime({
+            targets: bar,
+            y: [210, 210 - h],
+            height: [0, h],
+            duration: 750,
+            delay: i * 90,
+            easing: "easeOutCubic"
+          });
+        });
+        ["#lineIQR", "#lineZ2"].forEach((sel, i) => {
+          const el = s.querySelector(sel);
+          anime({
+            targets: el,
+            y2: [210, parseFloat(el.dataset.y2)],
+            duration: 700,
+            delay: 450 + i * 220,
+            easing: "easeOutQuart"
+          });
+        });
+      }
+      // Slide 5: Stacked color bars
+      if (idx === 4) {
+        s.querySelectorAll(".seg").forEach((seg, i) => {
+          seg.style.width = "0%";
+          anime({
+            targets: seg,
+            width: seg.dataset.w + "%",
+            duration: 900,
+            delay: (i % 3) * 140,
+            easing: "easeOutExpo"
+          });
+        });
+      }
+      // Slide 6: Lorenz curve draw-in
+      if (idx === 5) {
+        s.querySelectorAll(".lorenz-path").forEach((p, i) => {
+          const len = p.getTotalLength();
+          p.style.strokeDasharray = len;
+          p.style.strokeDashoffset = len;
+          anime({
+            targets: p,
+            strokeDashoffset: [len, 0],
+            duration: 1200,
+            delay: i * 200,
+            easing: "easeInOutQuart"
+          });
+        });
+      }
+      // Slide 8: Render verified real pilot snapshot immediately, plus live refresh available
+      if (idx === 7) {
+        renderABSlide(VERIFIED_PILOT, false);
+        fetchSupabaseLive();
+      }
+    }
+
+    function goSlide(idx) {
+      if (idx < 0 || idx >= slides.length) return;
+      slides[current].classList.remove("active");
+      navDots.children[current].classList.remove("active");
+      current = idx;
+      slides[current].classList.add("active");
+      navDots.children[current].classList.add("active");
+      document.getElementById("navProgress").style.width = `${((current + 1) / slides.length) * 100}%`;
+      document.getElementById("navTimeSlot").textContent = slides[current].dataset.time;
+      runSlideAnimations(current);
+    }
+
+    function nextSlide() { goSlide(current + 1); }
+    function prevSlide() { goSlide(current - 1); }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.querySelector(".modal-overlay.open")) {
+        if (e.key === "Escape") closeModals();
+        return;
+      }
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); nextSlide(); }
+      if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prevSlide(); }
+    });
+
+    // Modals
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModals() { document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open")); }
+    document.querySelectorAll(".modal-overlay").forEach(m => {
+      m.onclick = (e) => { if (e.target === m) closeModals(); };
+    });
+
+    // 3m 30s Rehearsal Timer
+    let timerSec = 210;
+    let timerHandle = null;
+    const btnTimer = document.getElementById("btnTimer");
+    function fmtTimer(s) {
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `⏱ ${m}:${r}`;
+    }
+    btnTimer.onclick = () => {
+      if (timerHandle) {
+        clearInterval(timerHandle); timerHandle = null;
+      } else {
+        if (timerSec <= 0) timerSec = 210;
+        timerHandle = setInterval(() => {
+          timerSec = Math.max(0, timerSec - 1);
+          btnTimer.textContent = fmtTimer(timerSec);
+          if (timerSec === 0) { clearInterval(timerHandle); timerHandle = null; }
+        }, 1000);
+      }
+    };
+
+    // =========================================================================
+    // 2. SLIDE 8: VERIFIED PILOT SNAPSHOT (N=31) + LIVE SUPABASE SYNC
+    // =========================================================================
+    const SUPABASE_URL = "https://btufyhnkidxrkfddhkxr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_lIyzkmnmdsTiq2v6O_bxQA_kDnrvZqx";
+
+    const VERIFIED_PILOT = {
+      aLand: 15, bLand: 16, aStart: 11, bStart: 9, aQuiz: 11, bQuiz: 9,
+      aClick: 1, bClick: 1, aConv: 1, bConv: 0, aRet: 1, bRet: 1, refVisits: 0
+    };
+
+    function pct(n, d) { return d > 0 ? (n / d * 100) : 0; }
+
+    function renderABSlide(m, isLiveUpdated) {
+      const total = m.aLand + m.bLand;
+      document.getElementById("liveBadge").textContent = `PILOT REAL DATA · N = ${total}` + (isLiveUpdated ? " (LIVE)" : "");
+
+      const metrics = [
+        { lbl: "2단계 · 진단 시작 → 완료율", a: pct(m.aQuiz, m.aStart), b: pct(m.bQuiz, m.bStart), sub: "양측 100%" },
+        { lbl: "진입 대비 진단 완료율", a: pct(m.aQuiz, m.aLand), b: pct(m.bQuiz, m.bLand) },
+        { lbl: "3단계 · 아우터 클릭률 (CTR)", a: pct(m.aClick, m.aQuiz), b: pct(m.bClick, m.bQuiz), bold: true, ptag: "p=1.00" },
+        { lbl: "4단계 · 찜·구매링크 전환율", a: pct(m.aConv, m.aQuiz), b: pct(m.bConv, m.bQuiz), ptag: "p=1.00" },
+        { lbl: "5단계 · 리텐션 참여율 (공유·알림)", a: pct(m.aRet, m.aQuiz), b: pct(m.bRet, m.bQuiz), ptag: "p=1.00" }
+      ];
+
+      const container = document.getElementById("funnelRows");
+      container.innerHTML = metrics.map(row => {
+        const diff = row.b - row.a;
+        const deltaTxt = row.sub ? row.sub : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%p${row.ptag ? ` (${row.ptag})` : ""}`;
+        return `
+          <div class="funnel-row" style="${row.bold ? "background:#FAF5EE;font-weight:800;" : ""}">
+            <div>${row.lbl}</div>
+            <div class="f-bar-wrap"><div class="f-bar a" data-w="${Math.min(100, row.a).toFixed(1)}">${row.a.toFixed(1)}%</div></div>
+            <div class="f-bar-wrap"><div class="f-bar b" data-w="${Math.min(100, row.b).toFixed(1)}">${row.b.toFixed(1)}%</div></div>
+            <div style="font-weight:800;font-size:11.5px;color:${diff >= 0 ? "#C24B2C" : "#52525B"};">${deltaTxt}</div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".f-bar").forEach(bar => {
+        anime({ targets: bar, width: Math.max(10, parseFloat(bar.dataset.w)) + "%", duration: 850, easing: "easeOutExpo" });
+      });
+
+      const dropRate = (100 - pct(m.aClick + m.bClick, m.aQuiz + m.bQuiz)).toFixed(1);
+      document.getElementById("liveModeNote").textContent =
+        `📌 실증 요약 (N=${total}, 진단완료 ${m.aQuiz + m.bQuiz}명): 결과 카드 확인 후 하단 피드 미클릭 이탈률 ${dropRate}% 포착 · 클릭 표본 부족(p=1.00)으로 성급한 전면 개편 보류 및 하이브리드 전략 채택.`;
+    }
+
+    async function fetchSupabaseLive() {
+      try {
+        const resp = await fetch(`${SUPABASE_URL}/rest/v1/ab_events?select=*&limit=10000`, {
+          headers: { "apikey": SUPABASE_ANON_KEY }
+        });
+        const all = await resp.json();
+        const rows = Array.isArray(all) ? all.filter(e => !String(e.session_id || "").startsWith("__test_")) : [];
+        if (!rows.length) return;
+        const A = rows.filter(e => e.variant === "A");
+        const B = rows.filter(e => e.variant === "B");
+        const u = (arr, t) => new Set(arr.filter(e => e.event_type === t).map(e => e.session_id)).size;
+        const uConv = (arr) => new Set(arr.filter(e => e.event_type === "product_save" || e.event_type === "purchase_intent").map(e => e.session_id)).size;
+        const uRet = (arr) => new Set(arr.filter(e => e.event_type === "retention_share" || e.event_type === "retention_drop_alert").map(e => e.session_id)).size;
+        renderABSlide({
+          aLand: u(A, "landing_view"), bLand: u(B, "landing_view"),
+          aStart: u(A, "quiz_start"), bStart: u(B, "quiz_start"),
+          aQuiz: u(A, "quiz_complete"), bQuiz: u(B, "quiz_complete"),
+          aClick: u(A, "product_click"), bClick: u(B, "product_click"),
+          aConv: uConv(A), bConv: uConv(B),
+          aRet: uRet(A), bRet: uRet(B),
+          refVisits: u(rows, "referral_visit")
+        }, true);
+      } catch (_) {}
+    }
+
+    // Run Slide 1 initial animations
+    runSlideAnimations(0);
+  </script>
+</body>
+</html>
