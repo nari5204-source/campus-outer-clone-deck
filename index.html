@@ -10,17 +10,20 @@
   <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
   <style>
     :root {
-      --paper: #F7F5EF;
+      --paper: #F7F5F2;
       --card: #FFFFFF;
-      --ink: #121212;
+      --ink: #121214;
       --ink-soft: #4B4B52;
-      --muted: #78756E;
-      --rule: #DFD9CC;
-      --accent: #C24B2C;
-      --sand: #B08968;
+      --muted: #75747B;
+      --rule: #E2DFE6;
+      --accent: #9E1B32;
+      --accent-hover: #7A1225;
+      --accent-glow: #FDA4AF;
+      --blush: #FDF2F4;
+      --stone: #8C857B;
       --cobalt: #2563EB;
-      --dark-bg: #111113;
-      --dark-card: #1C1C20;
+      --dark-bg: #101014;
+      --dark-card: #1B1B21;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -92,6 +95,11 @@
     .stat-caption { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 6px; }
     .slide.dark .stat-caption { color: #A1A1AA; }
 
+    .slide.dark .h-kicker,
+    .slide.dark .h-title em,
+    .slide.dark .card-tag,
+    .slide.dark .big-num span { color: var(--accent-glow); }
+
     /* Interactive Modal Trigger */
     .btn-modal {
       display: inline-flex; align-items: center; gap: 7px;
@@ -101,39 +109,49 @@
     }
     .btn-modal:hover { background: var(--ink); color: #FFF; transform: translateY(-1px); }
     .btn-accent { border-color: var(--accent); background: var(--accent); color: #FFF; }
-    .btn-accent:hover { background: #A33B20; border-color: #A33B20; }
+    .btn-accent:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
-    /* SLIDE 1 HERO: Clone Grid / Video Stage */
+    /* SLIDE 1 HERO: Real Editorial Cover Photo Stage */
     .hero-stage {
       position: relative; border-radius: 18px; overflow: hidden;
-      background: #1A1A1E; border: 1px solid #2F2F36; padding: 24px;
-      min-height: 360px; display: flex; flex-direction: column; justify-content: space-between;
+      background: #17171B; border: 1px solid rgba(255,255,255,0.16);
+      aspect-ratio: 1 / 1; max-height: 70vh; width: 100%;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    .hero-photo {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center 22%;
+      transform: scale(1.06); opacity: 0;
     }
     .hero-video {
       position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-      opacity: 0.45; display: none;
+      display: none; z-index: 2;
     }
-    .npc-grid {
-      display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px;
-      position: relative; z-index: 2;
+    .hero-scrim {
+      position: absolute; inset: 0; z-index: 3; pointer-events: none;
+      background: linear-gradient(180deg, rgba(16,16,20,0.48) 0%, rgba(16,16,20,0.04) 35%, rgba(16,16,20,0.08) 65%, rgba(16,16,20,0.82) 100%);
     }
-    .npc-cell {
-      aspect-ratio: 1; border-radius: 8px; background: #26262B;
-      border: 1px solid #3A3A42; display: flex; align-items: center; justify-content: center;
-      font-size: 16px; opacity: 0; transform: scale(0.5);
+    .hero-top-badge {
+      position: absolute; top: 16px; left: 16px; right: 16px; z-index: 4;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: #FFF;
     }
-    .npc-cell.neutral { background: #8E6D53; border-color: #C7A489; }
-    .npc-cell.point { background: var(--cobalt); border-color: #93C5FD; box-shadow: 0 0 18px rgba(37,99,235,0.55); }
+    .hero-top-pill {
+      padding: 4px 10px; border-radius: 99px;
+      background: rgba(158, 27, 50, 0.88); backdrop-filter: blur(6px);
+      border: 1px solid rgba(253, 164, 175, 0.45); color: #FFF;
+    }
     .hero-stage-caption {
-      position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center;
-      border-top: 1px solid #2E2E36; padding-top: 14px; margin-top: 16px; font-size: 12px; color: #A1A1AA;
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 4;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+      padding: 18px 20px; font-size: 12px; color: #E4E4E7;
     }
 
     /* Animated Stacked Bar (Slide 5) */
     .bar-chart { display: flex; flex-direction: column; gap: 16px; }
     .bar-row-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
     .stacked-track {
-      height: 34px; border-radius: 8px; overflow: hidden; display: flex; background: #EAE6DC;
+      height: 34px; border-radius: 8px; overflow: hidden; display: flex; background: #EAE8EE;
       border: 1px solid var(--rule);
     }
     .seg {
@@ -142,8 +160,8 @@
       overflow: hidden; white-space: nowrap;
     }
     .seg.ach { background: #18181B; }
-    .seg.neu { background: #B08968; }
-    .seg.chr { background: #2563EB; }
+    .seg.neu { background: var(--stone); }
+    .seg.chr { background: var(--cobalt); }
 
     /* Funnel Bars (Slide 8) */
     .funnel-row { display: grid; grid-template-columns: 175px 1fr 1fr 78px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
@@ -173,7 +191,7 @@
     }
     .nav-btn:hover { background: rgba(255,255,255,0.22); }
     .timer-pill {
-      background: rgba(194,75,44,0.22); border: 1px solid var(--accent); color: #FDBA74;
+      background: rgba(158,27,50,0.28); border: 1px solid var(--accent-glow); color: #FFE4E6;
       padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800;
       cursor: pointer; font-variant-numeric: tabular-nums;
     }
@@ -237,16 +255,20 @@
           </div>
 
           <div class="hero-stage" id="heroStage">
+            <img id="heroPhoto" class="hero-photo" src="assets/cover_campus_clone.jpg" alt="겨울 캠퍼스 블랙 숏패딩 군중 속 딥 버건디 아우터 에디토리얼 사진" />
             <!-- Google Flow AI Video Auto-Slot (slides/assets/hook_campus_npc.mp4 넣으면 자동 재생) -->
             <video id="heroVideo" class="hero-video" src="assets/hook_campus_npc.mp4" autoplay loop muted playsinline></video>
-            <div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-              <span style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:#FDBA74;">LIVE VISUAL · 무신사 패딩 TOP 50 컬러 분포</span>
-              <span style="font-size:11px;color:#A1A1AA;">50개 중 무채색 42개</span>
+            <div class="hero-scrim"></div>
+            <div class="hero-top-badge">
+              <span class="hero-top-pill">WINTER ISSUE · 2026</span>
+              <span style="background:rgba(16,16,20,0.65);padding:4px 10px;border-radius:99px;backdrop-filter:blur(6px);">무채색 84% vs 탈클론 16%</span>
             </div>
-            <div class="npc-grid" id="npcGrid"></div>
             <div class="hero-stage-caption">
-              <span>⬛ 무채색 42 (84%) &nbsp; 🟫 뉴트럴 4 (8%) &nbsp; 🟦 유채색 4 (8%)</span>
-              <span class="serif" style="font-style:italic;">Campus NPC Phenomenon</span>
+              <div>
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--accent-glow);margin-bottom:3px;">CAMPUS NPC PHENOMENON</div>
+                <div style="font-size:13px;font-weight:700;color:#FFF;">무신사 패딩 TOP 50 · 무채색 42개 속 단 하나의 변주</div>
+              </div>
+              <span class="serif" style="font-style:italic;color:#FDA4AF;white-space:nowrap;">Editorial Cover</span>
             </div>
           </div>
         </div>
@@ -275,7 +297,7 @@
             </ul>
           </div>
           <div class="card ink-border" style="background:#141414;color:#FFF;">
-            <div class="card-tag" style="color:#FDBA74;">구조적 문제 · 비즈니스 관점</div>
+            <div class="card-tag" style="color:#FDA4AF;">구조적 문제 · 비즈니스 관점</div>
             <h3 style="color:#FFF;">'스타일 탐색 병목 (Bottleneck)'</h3>
             <ul class="clean-list" style="color:#D4D4D8;">
               <li style="color:#D4D4D8;">상위 10% 인기 아우터의 리뷰·클릭 독점 구조</li>
@@ -329,7 +351,7 @@
               <li><strong>29CM 여성 아우터</strong> 주간 베스트 TOP 50 (컬러 옵션 포함)</li>
               <li><strong>의류학적 변수 코딩:</strong> 실루엣 · 컬러 톤(상품명+썸네일 HSV) · 소재감</li>
             </ul>
-            <div style="margin-top:14px;padding:10px 12px;background:#F3EFE8;border-radius:8px;font-size:12px;color:#57534E;">
+            <div style="margin-top:14px;padding:10px 12px;background:#F2F0F4;border-radius:8px;font-size:12px;color:#57534E;">
               <strong>현실 제약 및 합리적 대안:</strong> 지그재그(봇 차단 HTTP 500) · 에이블리(앱 전용 리다이렉트) 접근 제한 확인 → 20대 여성 대표 코트 플랫폼 <strong>29CM</strong> 채택
             </div>
           </div>
@@ -377,7 +399,7 @@
               <!-- Skewed Bars -->
               <rect class="hist-bar" x="52" y="210" width="38" height="0" data-h="176" fill="#18181B" rx="3"/>
               <rect class="hist-bar" x="95" y="210" width="38" height="0" data-h="22" fill="#3F3F46" rx="3"/>
-              <rect class="hist-bar" x="155" y="210" width="34" height="0" data-h="10" fill="#C24B2C" rx="3"/>
+              <rect class="hist-bar" x="155" y="210" width="34" height="0" data-h="10" fill="#9E1B32" rx="3"/>
               <rect class="hist-bar" x="380" y="210" width="34" height="0" data-h="10" fill="#2563EB" rx="3"/>
               <rect class="hist-bar" x="470" y="210" width="34" height="0" data-h="10" fill="#2563EB" rx="3"/>
 
@@ -396,7 +418,7 @@
 
               <!-- Labels -->
               <text x="56" y="228" font-size="11" fill="#555">0~500</text>
-              <text x="155" y="228" font-size="11" fill="#C24B2C" font-weight="700">2,000</text>
+              <text x="155" y="228" font-size="11" fill="#9E1B32" font-weight="700">2,000</text>
               <text x="380" y="228" font-size="11" fill="#2563EB" font-weight="700">6,000</text>
               <text x="470" y="228" font-size="11" fill="#2563EB" font-weight="700">8,000</text>
             </svg>
@@ -463,7 +485,7 @@
                 </div>
               </div>
               <div>
-                <div class="bar-row-label"><span>29CM 여성아우터 (누적 리뷰 점유율)</span><span style="color:#8E6D53;">뉴트럴 57.4% 우세</span></div>
+                <div class="bar-row-label"><span>29CM 여성아우터 (누적 리뷰 점유율)</span><span style="color:#716B62;">뉴트럴 57.4% 우세</span></div>
                 <div class="stacked-track">
                   <div class="seg ach" data-w="39.8">39.8%</div>
                   <div class="seg neu" data-w="57.4">57.4%</div>
@@ -472,7 +494,7 @@
               </div>
             </div>
             <div style="display:flex;gap:16px;margin-top:14px;font-size:12px;font-weight:700;">
-              <span>⬛ 무채색</span><span style="color:#8E6D53;">🟫 뉴트럴/어스</span><span style="color:#2563EB;">🟦 유채색/포인트</span>
+              <span>⬛ 무채색</span><span style="color:#716B62;">🟫 뉴트럴/어스</span><span style="color:#2563EB;">🟦 유채색/포인트</span>
             </div>
           </div>
 
@@ -487,7 +509,7 @@
               </ul>
             </div>
             <div class="card" style="background:#141414;color:#FFF;">
-              <div class="card-tag" style="color:#FDBA74;">브랜드 집중도 격차</div>
+              <div class="card-tag" style="color:#FDA4AF;">브랜드 집중도 격차</div>
               <h3 style="color:#FFF;">무신사 코트 단일 PB 28% 독식</h3>
               <p style="color:#D4D4D8;">무신사 여성코트 TOP 50은 고유 브랜드 <strong>22개</strong>, 상위 3개 브랜드가 <strong>정확히 50%</strong> 점유. 29CM은 <strong>35개</strong> 브랜드로 1.6배 분산.</p>
             </div>
@@ -527,13 +549,13 @@
               <!-- Lorenz paths (drawn with stroke-dashoffset animation) -->
               <path class="lorenz-path" d="M 45 220 Q 62 60, 88 62 T 230 34 T 475 20" fill="none" stroke="#52525B" stroke-width="3.2"/>
               <path class="lorenz-path" d="M 45 220 Q 70 95, 88 83 T 240 42 T 475 20" fill="none" stroke="#121212" stroke-width="3.2"/>
-              <path class="lorenz-path" d="M 45 220 Q 78 128, 88 109 T 250 50 T 475 20" fill="none" stroke="#C24B2C" stroke-width="3.2"/>
+              <path class="lorenz-path" d="M 45 220 Q 78 128, 88 109 T 250 50 T 475 20" fill="none" stroke="#9E1B32" stroke-width="3.2"/>
 
               <!-- Legend box -->
               <rect x="235" y="138" width="232" height="72" rx="8" fill="#FAF9F6" stroke="#DFD9CC"/>
               <text x="247" y="158" font-size="11.5" font-weight="800" fill="#52525B">━ 무신사 코트: Gini 0.845 (TOP10%→79%)</text>
               <text x="247" y="178" font-size="11.5" font-weight="800" fill="#121212">━ 무신사 패딩: Gini 0.750 (TOP10%→69%)</text>
-              <text x="247" y="198" font-size="11.5" font-weight="800" fill="#C24B2C">━ 29CM 아우터: Gini 0.703 (TOP10%→55%)</text>
+              <text x="247" y="198" font-size="11.5" font-weight="800" fill="#9E1B32">━ 29CM 아우터: Gini 0.703 (TOP10%→55%)</text>
             </svg>
           </div>
 
@@ -547,7 +569,7 @@
                 <li><strong>29CM 아우터:</strong> <strong>퍼·플리스·시어링 52%</strong> — 질감 변주로 클론화 완화</li>
               </ul>
             </div>
-            <div class="card" style="background:#FFF7ED;border-color:#FDBA74;">
+            <div class="card" style="background:#FDF2F4;border-color:#FDA4AF;">
               <div class="card-tag">AI 비평가 핵심 반론 → 3단계 연결고리</div>
               <h3>"원래 블랙 취향 아니냐(역인과)?"</h3>
               <p>관측 데이터(상관관계)만으로 알고리즘 인과 단정 불가. <strong>동일 상품 풀 A/B 테스트</strong>로 인과관계 직접 검증.</p>
@@ -580,7 +602,7 @@
             </ul>
           </div>
 
-          <div class="card ink-border" style="background:#FAF5EE;">
+          <div class="card ink-border" style="background:#FDF2F4;">
             <div class="card-tag">B안 (실험군 · 50%)</div>
             <h3>의류학적 믹스매치 큐레이션</h3>
             <ul class="clean-list">
@@ -636,7 +658,7 @@
             <div class="stat-caption">블랙·무채색 90% · 숏패딩 85% (씬스틸러 0%)</div>
           </div>
           <div class="card ink-border" style="background:#141414;color:#FFF;">
-            <div class="card-tag" style="color:#FDBA74;">★ 반전 발견 · 잠재 탈클론 욕구</div>
+            <div class="card-tag" style="color:#FDA4AF;">★ 반전 발견 · 잠재 탈클론 욕구</div>
             <div class="big-num" style="color:#FFF;"><span>75.0</span>%</div>
             <div class="stat-caption">텍스처 변주 40% + 어스톤 25% + 포인트 10%</div>
           </div>
@@ -683,7 +705,7 @@
             </ul>
           </div>
 
-          <div class="card ink-border" style="background:#FAF5EE;">
+          <div class="card ink-border" style="background:#FDF2F4;">
             <div class="card-tag">문제 해결 로드맵 · 2단계 보완 전략</div>
             <h3>Q4 1순위 니즈(텍스처 40%·어스톤 25%) 공략</h3>
             <ul class="clean-list" style="margin-top:8px;">
@@ -696,7 +718,7 @@
 
         <div class="card" style="background:#141414;color:#FFF;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;">
           <div>
-            <div class="card-tag" style="color:#FDBA74;">FINAL MD DECISION</div>
+            <div class="card-tag" style="color:#FDA4AF;">FINAL MD DECISION</div>
             <div style="font-size:17.5px;font-weight:800;">성급한 전면 개편 배제 — '상세페이지 하이브리드 도입 + v2 스와이프 재실험' 단계적 실행</div>
           </div>
           <div style="font-size:12.5px;color:#A1A1AA;font-weight:700;">리스크 통제 · 잠재 수요(75%) 공략</div>
@@ -716,17 +738,17 @@
 
         <div class="grid-3" style="margin-top:6px;">
           <div class="card dark-card">
-            <div class="card-tag" style="color:#FDBA74;">01 · 소비자 (대학생)</div>
+            <div class="card-tag" style="color:#FDA4AF;">01 · 소비자 (대학생)</div>
             <h3>실패 없는 스타일 확장</h3>
             <p>캠퍼스 클론화 피로도 해소. 의류학 믹스매치 가이드 기반의 안전한 소재·컬러 변주 경험.</p>
           </div>
           <div class="card dark-card">
-            <div class="card-tag" style="color:#FDBA74;">02 · 패션 플랫폼</div>
+            <div class="card-tag" style="color:#FDA4AF;">02 · 패션 플랫폼</div>
             <h3>병목 해소 및 리텐션 상승</h3>
             <p>상위 1~3위 이탈 감소, 체류시간·재방문율 제고 및 중소·신진 브랜드로의 건강한 매출 분산.</p>
           </div>
           <div class="card dark-card">
-            <div class="card-tag" style="color:#FDBA74;">03 · 의류·패션 산업</div>
+            <div class="card-tag" style="color:#FDA4AF;">03 · 의류·패션 산업</div>
             <h3>지속가능한 패션 순환</h3>
             <p>소수 인기 기본템 과잉 생산과 시즌 종료 후 악성 재고 폐기 완화에 기여.</p>
           </div>
@@ -734,7 +756,7 @@
 
         <div style="border-top:1px solid rgba(255,255,255,0.2);padding-top:22px;margin-top:8px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;">
           <div>
-            <div class="serif" style="font-size:26px;font-style:italic;color:#FDBA74;">"Not Uniform Taste, Just Algorithmic Bottleneck."</div>
+            <div class="serif" style="font-size:26px;font-style:italic;color:#FDA4AF;">"Not Uniform Taste, Just Algorithmic Bottleneck."</div>
             <div style="font-size:15px;color:#E4E4E7;font-weight:700;margin-top:6px;">획일화된 취향이 아닌 알고리즘의 병목 — 데이터와 의류학으로 여는 새로운 선택.</div>
           </div>
           <div style="text-align:right;font-size:12px;color:#A1A1AA;">
@@ -785,7 +807,7 @@
           <tr><td>29CM_여성아우터</td><td>#12 오떼뜨</td><td><strong>1,300</strong></td><td>+4.81</td><td>394</td><td>Z·IQR 모두</td><td>유지 (대표 퍼코트)</td></tr>
         </tbody>
       </table>
-      <div style="background:#FAF5EE;border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13px;">
+      <div style="background:#FDF2F4;border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13px;">
         <strong>✅ 민감도 검증 (IQR 이상치 15건 전원 제거 시):</strong> 무신사 패딩 무채색 <code>84.0% → 84.1%</code> · 무신사 코트 <code>84.0% → 82.2%</code> · 29CM <code>46.0% → 47.8%</code>. 이상치 제거 여부와 무관하게 <strong>결론 완전 불변</strong>.
       </div>
     </div>
@@ -864,24 +886,6 @@
     const slides = [...document.querySelectorAll(".slide")];
     let current = 0;
 
-    // Build NPC 50-cell visual grid on Slide 1 (42 achromatic, 4 neutral, 4 chromatic)
-    const npcGrid = document.getElementById("npcGrid");
-    const cellTypes = [
-      ...Array(42).fill("ach"),
-      ...Array(4).fill("neutral"),
-      ...Array(4).fill("point")
-    ];
-    // Spread neutral & point cells naturally
-    const visualOrder = Array(50).fill("ach");
-    [13, 24, 36, 44].forEach(i => visualOrder[i] = "neutral");
-    [18, 29, 38, 47].forEach(i => visualOrder[i] = "point");
-    visualOrder.forEach(t => {
-      const d = document.createElement("div");
-      d.className = `npc-cell ${t}`;
-      d.textContent = t === "ach" ? "🧥" : (t === "neutral" ? "🧸" : "✨");
-      npcGrid.appendChild(d);
-    });
-
     // Auto-enable Google Flow video if slides/assets/hook_campus_npc.mp4 exists
     const heroVideo = document.getElementById("heroVideo");
     heroVideo.addEventListener("loadeddata", () => { heroVideo.style.display = "block"; });
@@ -897,15 +901,14 @@
 
     function runSlideAnimations(idx) {
       const s = slides[idx];
-      // Slide 1: NPC Grid cascade + Count-up numbers
+      // Slide 1: Editorial Cover Photo Ken Burns entrance + Count-up numbers
       if (idx === 0) {
-        anime.remove(".npc-cell");
+        anime.remove("#heroPhoto");
         anime({
-          targets: ".npc-cell",
+          targets: "#heroPhoto",
           opacity: [0, 1],
-          scale: [0.5, 1],
-          delay: anime.stagger(18, { grid: [10, 5], from: "first" }),
-          duration: 500,
+          scale: [1.08, 1.0],
+          duration: 1300,
           easing: "easeOutExpo"
         });
         s.querySelectorAll(".count-up").forEach(el => {
@@ -1063,11 +1066,11 @@
         const diff = row.b - row.a;
         const deltaTxt = row.sub ? row.sub : `${diff >= 0 ? "+" : ""}${diff.toFixed(1)}%p${row.ptag ? ` (${row.ptag})` : ""}`;
         return `
-          <div class="funnel-row" style="${row.bold ? "background:#FAF5EE;font-weight:800;" : ""}">
+          <div class="funnel-row" style="${row.bold ? "background:#FDF2F4;font-weight:800;" : ""}">
             <div>${row.lbl}</div>
             <div class="f-bar-wrap"><div class="f-bar a" data-w="${Math.min(100, row.a).toFixed(1)}">${row.a.toFixed(1)}%</div></div>
             <div class="f-bar-wrap"><div class="f-bar b" data-w="${Math.min(100, row.b).toFixed(1)}">${row.b.toFixed(1)}%</div></div>
-            <div style="font-weight:800;font-size:11.5px;color:${diff >= 0 ? "#C24B2C" : "#52525B"};">${deltaTxt}</div>
+            <div style="font-weight:800;font-size:11.5px;color:${diff >= 0 ? "#9E1B32" : "#52525B"};">${deltaTxt}</div>
           </div>
         `;
       }).join("");
